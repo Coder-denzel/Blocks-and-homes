@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Online Shop</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f4f4f4;
+}
+header {
+    background: #22c55e;
+    color: white;
+    padding: 20px;
+    text-align: center;
+}
+nav {
+    background: #16a34a;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    padding: 10px;
+}
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 15px;
+    font-weight: bold;
+}
+nav a:hover { text-decoration: underline; }
+.controls {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 15px;
+}
+.controls input, .controls select {
+    padding: 8px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+.controls button {
+    padding: 8px 12px;
+    border: none;
+    border-radius: 6px;
+    background: #22c55e;
+    color: white;
+    cursor: pointer;
+    font-weight: bold;
+}
+.controls button:hover { background: #16a34a; }
+
+.container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 20px;
+}
+
+.product-card {
+    background: white;
+    margin: 15px;
+    padding: 15px;
+    border-radius: 10px;
+    width: 200px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    text-align: center;
+}
+
+.product-card img {
+    width: 100%;
+    border-radius: 10px;
+}
+
+.product-card h3 { margin: 10px 0 5px 0; }
+.product-card p { margin: 5px 0; font-weight: bold; color: #22c55e; }
+
+button.add-cart {
+    padding: 10px;
+    background: #22c55e;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+button.add-cart:hover { background: #16a34a; }
+
+#cart {
+    background: #fff;
+    margin: 20px;
+    padding: 15px;
+    border-radius: 10px;
+    width: 90%;
+    max-width: 600px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+}
+.cart-item {
+    display: flex;
+    justify-content: space-between;
+    margin: 8px 0;
+}
+
+footer {
+    background: #1e293b;
+    color: white;
+    text-align: center;
+    padding: 20px;
+    margin-top: 30px;
+}
+
+@media(max-width:600px){
+    .container { flex-direction: column; align-items: center; }
+    .controls { flex-direction: column; align-items: center; }
+}
+</style>
+</head>
+<body>
+
+<header>
+<h1>Ultimate Online Shop</h1>
+</header>
+
+<nav>
+<a href="#">Home</a>
+<a href="#">Products</a>
+<a href="#">About</a>
+<a href="#">Contact</a>
+</nav>
+
+<div class="controls">
+<input type="text" id="search" placeholder="Search product..." oninput="filterProducts()">
+<select id="category" onchange="filterProducts()">
+    <option value="all">All Categories</option>
+    <option value="clothes">Clothes</option>
+    <option value="shoes">Shoes</option>
+    <option value="accessories">Accessories</option>
+</select>
+<select id="sort" onchange="sortProducts()">
+    <option value="default">Sort By</option>
+    <option value="asc">Price Low to High</option>
+    <option value="desc">Price High to Low</option>
+</select>
+</div>
+
+<div class="container" id="products"></div>
+
+<div id="cart">
+<h3>🛒 Cart</h3>
+<div id="cart-items"></div>
+<p>Total: $<span id="total">0</span></p>
+<button onclick="clearCart()">Clear Cart</button>
+</div>
+
+<footer>
+&copy; 2026 Ultimate Online Shop. All rights reserved.
+</footer>
+
+<script>
+// Sample product data
+let products = [
+    {name: "Red T-Shirt", price: 25, category:"clothes", img:"https://via.placeholder.com/200x200.png?text=Red+T-Shirt"},
+    {name: "Blue Jeans", price: 50, category:"clothes", img:"https://via.placeholder.com/200x200.png?text=Blue+Jeans"},
+    {name: "Sneakers", price: 80, category:"shoes", img:"https://via.placeholder.com/200x200.png?text=Sneakers"},
+    {name: "Watch", price: 120, category:"accessories", img:"https://via.placeholder.com/200x200.png?text=Watch"},
+    {name: "Hat", price: 30, category:"accessories", img:"https://via.placeholder.com/200x200.png?text=Hat"},
+    {name: "Black Hoodie", price: 45, category:"clothes", img:"https://via.placeholder.com/200x200.png?text=Black+Hoodie"},
+    {name: "Running Shoes", price: 70, category:"shoes", img:"https://via.placeholder.com/200x200.png?text=Running+Shoes"},
+    {name: "Belt", price: 20, category:"accessories", img:"https://via.placeholder.com/200x200.png?text=Belt"},
+    {name: "Green T-Shirt", price: 25, category:"clothes", img:"https://via.placeholder.com/200x200.png?text=Green+T-Shirt"},
+    {name: "Flip Flops", price: 15, category:"shoes", img:"https://via.placeholder.com/200x200.png?text=Flip+Flops"}
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+// Render products
+function renderProducts() {
+    const container = document.getElementById("products");
+    container.innerHTML = "";
+    products.forEach((product, index)=>{
+        container.innerHTML += `
+            <div class="product-card" data-index="${index}" data-category="${product.category}">
+                <img src="${product.img}" alt="${product.name}">
+                <h3>${product.name}</h3>
+                <p>$${product.price}</p>
+                <button class="add-cart" onclick="addToCart(${index})">Add to Cart</button>
+            </div>
+        `;
+    });
+}
+renderProducts();
+
+// Filter and search
+function filterProducts() {
+    const search = document.getElementById("search").value.toLowerCase();
+    const category = document.getElementById("category").value;
+
+    const container = document.getElementById("products");
+    container.innerHTML = "";
+
+    products.forEach((product, index)=>{
+        if((category==="all" || product.category===category) && product.name.toLowerCase().includes(search)){
+            container.innerHTML += `
+                <div class="product-card" data-index="${index}" data-category="${product.category}">
+                    <img src="${product.img}" alt="${product.name}">
+                    <h3>${product.name}</h3>
+                    <p>$${product.price}</p>
+                    <button class="add-cart" onclick="addToCart(${index})">Add to Cart</button>
+                </div>
+            `;
+        }
+    });
+}
+
+// Sort
+function sortProducts(){
+    const sort = document.getElementById("sort").value;
+    if(sort === "asc") products.sort((a,b)=>a.price-b.price);
+    else if(sort === "desc") products.sort((a,b)=>b.price-a.price);
+    renderProducts();
+    filterProducts();
+}
+
+// Cart functionality
+function addToCart(index){
+    cart.push(products[index]);
+    saveCart();
+    renderCart();
+}
+
+function renderCart(){
+    const cartDiv = document.getElementById("cart-items");
+    cartDiv.innerHTML = "";
+    let total = 0;
+    cart.forEach((item, i)=>{
+        total += item.price;
+        cartDiv.innerHTML += `
+            <div class="cart-item">
+                <span>${item.name} - $${item.price}</span>
+                <button onclick="removeItem(${i})">Remove</button>
+            </div>
+        `;
+    });
+    document.getElementById("total").innerText = total.toFixed(2);
+}
+
+function removeItem(i){
+    cart.splice(i,1);
+    saveCart();
+    renderCart();
+}
+
+function clearCart(){
+    cart = [];
+    saveCart();
+    renderCart();
+}
+
+function saveCart(){
+    localStorage.setItem("cart", JSON.stringify(cart));
+}
+
+renderCart();
+</script>
+
+</body>
+</html>
